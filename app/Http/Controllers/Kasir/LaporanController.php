@@ -49,7 +49,7 @@ class LaporanController extends Controller
                 'pembayaran.petugas:id,nama_petugas',
                 'riwayatStatusProses.petugas:id,nama_petugas',
             ])
-            ->orderByDesc('sisa_tagihan')
+            ->orderByDesc('id')
             ->get();
 
         $totalPiutang = (float) $daftarPiutang->sum('sisa_tagihan');
@@ -85,7 +85,24 @@ class LaporanController extends Controller
             ->values()
             ->all();
 
+        // Semua transaksi non-batal untuk Tabel Rincian Laporan Keuangan (terbaru di paling atas)
+        $daftarTransaksi = TransaksiLaundry::query()
+            ->where('status_transaksi', '!=', 'Batal')
+            ->with([
+                'pelanggan',
+                'petugas:id,kode_petugas,nama_petugas',
+                'voucher',
+                'detailPakaian.jenisLayanan:id,kode_layanan,nama_layanan,satuan_hitung,kecepatan',
+                'detailPakaian.laporanKerusakan.petugas:id,nama_petugas',
+                'detailPengantaran.pengantaran.petugas:id,nama_petugas',
+                'pembayaran.petugas:id,nama_petugas',
+                'riwayatStatusProses.petugas:id,nama_petugas',
+            ])
+            ->orderByDesc('id')
+            ->get();
+
         return Inertia::render('Kasir/Laporan/Index', [
+            'daftarTransaksi' => $daftarTransaksi,
             'ringkasanKeuangan' => [
                 'total_omzet' => $totalOmzet,
                 'total_pendapatan' => $totalPendapatan,

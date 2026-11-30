@@ -104,9 +104,13 @@ export default function NotaDetailModal({ transaksi, show, onClose }) {
     const biayaBatalEstimasi =
         persenBatal !== null ? Math.round((totalHarga * persenBatal) / 100) : null;
 
+    const punyaLayananKiloan = items.some(
+        (it) => it.jenis_layanan?.satuan_hitung === 'Berat_Kg',
+    );
     const bolehTimbangUlang =
         transaksi.status_transaksi === 'Aktif' &&
-        transaksi.status_proses_terkini === 'Diterima';
+        transaksi.status_proses_terkini === 'Diterima' &&
+        punyaLayananKiloan;
     const bolehBatal = transaksi.status_transaksi === 'Aktif' && persenBatal !== null;
     const bolehPelunasanAtauSerah =
         sisaTagihan > 0 ||
@@ -150,6 +154,17 @@ export default function NotaDetailModal({ transaksi, show, onClose }) {
                             <StatusTransaksi status={transaksi.status_transaksi} />
                             <StatusProses status={transaksi.status_proses_terkini} />
                             <StatusBayar status={transaksi.status_bayar} />
+                            <span
+                                className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-bold ${
+                                    transaksi.metode_pengambilan === 'DiantarKurir'
+                                        ? 'border-teal-300 bg-[#CCFBF1] text-[#134E4A]'
+                                        : 'border-slate-200 bg-white text-slate-700'
+                                }`}
+                            >
+                                {transaksi.metode_pengambilan === 'DiantarKurir'
+                                    ? 'Diantar Kurir'
+                                    : 'Ambil di Tempat'}
+                            </span>
                         </div>
                         <p className="mt-1 text-xs text-slate-600">
                             Diterima {formatTanggalWaktu(transaksi.tanggal_terima)} · Pelanggan:{' '}
@@ -527,32 +542,44 @@ export default function NotaDetailModal({ transaksi, show, onClose }) {
                             </h3>
 
                             <div className="space-y-2.5">
-                                {formPenyesuaian.data.items.map((it, idx) => (
-                                    <div key={it.id} className="rounded-lg border border-teal-100 bg-white p-3 text-xs">
-                                        <div className="flex justify-between font-bold text-[#134E4A] mb-1.5">
-                                            <span>{it.nama_layanan}</span>
-                                            <span>@ {formatRupiah(it.harga_saat_transaksi)}</span>
+                                {formPenyesuaian.data.items.map((it, idx) => {
+                                    const isSatuanPcs = it.satuan_hitung === 'Jumlah_Pcs';
+                                    return (
+                                        <div key={it.id} className="rounded-lg border border-teal-100 bg-white p-3 text-xs">
+                                            <div className="flex justify-between font-bold text-[#134E4A] mb-1.5">
+                                                <span>{it.nama_layanan}</span>
+                                                <span>@ {formatRupiah(it.harga_saat_transaksi)}</span>
+                                            </div>
+                                            {isSatuanPcs ? (
+                                                <div className="flex items-center justify-between rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5 text-slate-600">
+                                                    <span className="font-semibold">
+                                                        {it.berat_atau_jumlah} Pcs / Pasang
+                                                    </span>
+                                                    <span className="text-[11px] font-bold text-slate-500">
+                                                        Layanan satuan (tidak ditimbang)
+                                                    </span>
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center gap-2">
+                                                    <input
+                                                        type="number"
+                                                        step="0.01"
+                                                        min="0.1"
+                                                        value={it.berat_atau_jumlah}
+                                                        onChange={(e) => {
+                                                            const updated = [...formPenyesuaian.data.items];
+                                                            updated[idx].berat_atau_jumlah = e.target.value;
+                                                            formPenyesuaian.setData('items', updated);
+                                                        }}
+                                                        className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold tabular-nums focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488]"
+                                                        required
+                                                    />
+                                                    <span className="font-bold text-slate-600">Kg</span>
+                                                </div>
+                                            )}
                                         </div>
-                                        <div className="flex items-center gap-2">
-                                            <input
-                                                type="number"
-                                                step={it.satuan_hitung === 'Jumlah_Pcs' ? '1' : '0.01'}
-                                                min="0.1"
-                                                value={it.berat_atau_jumlah}
-                                                onChange={(e) => {
-                                                    const updated = [...formPenyesuaian.data.items];
-                                                    updated[idx].berat_atau_jumlah = e.target.value;
-                                                    formPenyesuaian.setData('items', updated);
-                                                }}
-                                                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold tabular-nums focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488]"
-                                                required
-                                            />
-                                            <span className="font-bold text-slate-600">
-                                                {it.satuan_hitung === 'Jumlah_Pcs' ? 'Pcs' : 'Kg'}
-                                            </span>
-                                        </div>
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
 
                             <div className="flex justify-end gap-2 pt-2">

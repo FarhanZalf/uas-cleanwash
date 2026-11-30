@@ -14,11 +14,20 @@ const kelasInput =
 const kelasLabel = 'block text-xs font-bold text-[#134E4A]';
 const kelasFokus = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] focus-visible:ring-offset-2';
 
-export default function ProduksiDashboard({ antreanCucian, countPerTahap, filters }) {
+export default function ProduksiDashboard({ antreanCucian = [], countPerTahap, filters }) {
     const [search, setSearch] = useState(filters?.search || '');
     const [tahap, setTahap] = useState(filters?.tahap || '');
     const [prioritas, setPrioritas] = useState(filters?.prioritas || '');
     const [memuat, setMemuat] = useState(false);
+    const [page, setPage] = useState(1);
+
+    const PER_PAGE = 10;
+    const totalPages = Math.max(Math.ceil((antreanCucian?.length || 0) / PER_PAGE), 1);
+    const currentPage = Math.min(page, totalPages);
+    const antreanPaginated = (antreanCucian || []).slice(
+        (currentPage - 1) * PER_PAGE,
+        currentPage * PER_PAGE,
+    );
 
     const [transaksiAktifLapor, setTransaksiAktifLapor] = useState(null);
     const formLapor = useForm({
@@ -232,10 +241,11 @@ export default function ProduksiDashboard({ antreanCucian, countPerTahap, filter
                     </div>
                 </form>
 
-                {/* Daftar Kartu Antrean Cucian */}
-                {antreanCucian && antreanCucian.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                        {antreanCucian.map((item) => {
+                {/* Daftar Kartu Antrean Cucian (Maks. 10 Data per Halaman) */}
+                {antreanPaginated.length > 0 ? (
+                    <>
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                            {antreanPaginated.map((item) => {
                             const nextTahap = item.tahap_berikutnya;
                             const adaInsiden = item.laporan_kerusakan && item.laporan_kerusakan.length > 0;
                             const tahapanList = item.tahapan_berlaku || TAHAP_LIST;
@@ -395,7 +405,33 @@ export default function ProduksiDashboard({ antreanCucian, countPerTahap, filter
                                 </article>
                             );
                         })}
-                    </div>
+                        </div>
+
+                        {/* Bar Pagination */}
+                        <div className="rounded-xl border border-teal-100 bg-[#F6FBF9] px-5 py-2.5 flex items-center justify-end">
+                            <div className="flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    disabled={currentPage <= 1}
+                                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                    className="px-2.5 py-1 text-xs rounded-md font-bold border border-slate-200 bg-white text-slate-700 disabled:text-slate-400 disabled:bg-white/60 disabled:cursor-not-allowed"
+                                >
+                                    &laquo; Sebelumnya
+                                </button>
+                                <span className="px-2.5 py-1 text-xs rounded-md font-bold bg-[#0D9488] text-white">
+                                    {currentPage}
+                                </span>
+                                <button
+                                    type="button"
+                                    disabled={currentPage >= totalPages}
+                                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                    className="px-2.5 py-1 text-xs rounded-md font-bold border border-slate-200 bg-white text-slate-700 disabled:text-slate-400 disabled:bg-white/60 disabled:cursor-not-allowed"
+                                >
+                                    Berikutnya &raquo;
+                                </button>
+                            </div>
+                        </div>
+                    </>
                 ) : (
                     <div className="rounded-xl border border-teal-200/80 bg-white p-10 text-center">
                         <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-teal-200 bg-[#CCFBF1] text-[#134E4A]">

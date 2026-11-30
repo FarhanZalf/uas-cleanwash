@@ -20,44 +20,50 @@ class PengantaranController extends Controller
     {
         $search = trim((string) $request->input('search', ''));
 
-        $pengantaran = Pengantaran::query()
-            ->with(['petugas:id,kode_petugas,nama_petugas,email'])
-            ->withCount(['detailPengantaran as total_paket'])
-            ->withCount(['detailPengantaran as total_diterima' => fn ($q) => $q->where('status_antar', 'Diterima')])
-            ->withCount(['detailPengantaran as total_gagal' => fn ($q) => $q->where('status_antar', 'Gagal')])
+        // Pastikan seluruh cucian yang sudah Selesai dan memilih DiantarKurir otomatis masuk ke daftar pengantaran
+        TransaksiLaundry::query()
+            ->where('metode_pengambilan', 'DiantarKurir')
+            ->where('status_proses_terkini', 'Selesai')
+            ->where('status_transaksi', 'Aktif')
+            ->get()
+            ->each
+            ->pastikanTugasPengantaranKurir();
+
+        $daftarPengantaran = DetailPengantaran::query()
+            ->with([
+                'pengantaran.petugas:id,kode_petugas,nama_petugas,email',
+                'transaksiLaundry.pelanggan',
+                'transaksiLaundry.detailPakaian.jenisLayanan',
+            ])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
-                    $q->where('kode_pengantaran', 'like', "%{$search}%")
-                        ->orWhereHas('petugas', fn ($p) => $p->where('nama_petugas', 'like', "%{$search}%"));
+                    $q->whereHas('transaksiLaundry', function ($t) use ($search) {
+                        $t->where('no_nota', 'like', "%{$search}%")
+                            ->orWhereHas('pelanggan', function ($p) use ($search) {
+                                $p->where('nama', 'like', "%{$search}%")
+                                    ->orWhere('alamat', 'like', "%{$search}%")
+                                    ->orWhere('no_telepon', 'like', "%{$search}%");
+                            });
+                    })->orWhereHas('pengantaran.petugas', function ($ptg) use ($search) {
+                        $ptg->where('nama_petugas', 'like', "%{$search}%");
+                    });
                 });
             })
-            ->latest('tanggal_antar')
-            ->latest('id')
+            ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
 
-        $kurirList = Petugas::where('peran', 'Antar')
-            ->orderBy('nama_petugas')
-            ->get(['id', 'kode_petugas', 'nama_petugas', 'email']);
-
-        // Transaksi yang siap dijadwalkan (selesai dicuci, masih aktif, dan belum berada di kloter yang sedang berjalan)
-        $transaksiSiapAntar = TransaksiLaundry::query()
-            ->where('status_proses_terkini', 'Selesai')
-            ->where('status_transaksi', 'Aktif')
-            ->whereDoesntHave('detailPengantaran', function ($q) {
-                $q->whereIn('status_antar', ['Menunggu', 'Diambil', 'DalamPerjalanan']);
-            })
-            ->with([
-                'pelanggan:id,kode_pelanggan,nama,no_telepon,alamat',
-                'detailPengantaran' => fn ($q) => $q->latest('id'),
-            ])
-            ->latest('id')
-            ->get();
+        $stats = [
+            'total' => DetailPengantaran::count(),
+            'menunggu' => DetailPengantaran::where('status_antar', 'Menunggu')->count(),
+            'diproses' => DetailPengantaran::whereIn('status_antar', ['Diambil', 'DalamPerjalanan'])->count(),
+            'diterima' => DetailPengantaran::where('status_antar', 'Diterima')->count(),
+            'gagal' => DetailPengantaran::where('status_antar', 'Gagal')->count(),
+        ];
 
         return Inertia::render('Kasir/Pengantaran/Index', [
-            'pengantaran' => $pengantaran,
-            'kurirList' => $kurirList,
-            'transaksiSiapAntar' => $transaksiSiapAntar,
+            'daftarPengantaran' => $daftarPengantaran,
+            'stats' => $stats,
             'filters' => [
                 'search' => $search,
             ],

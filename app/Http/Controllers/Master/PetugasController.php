@@ -25,7 +25,7 @@ class PetugasController extends Controller
                     ->orWhere('peran', 'like', "%{$search}%");
             })
             ->withCount(['transaksiLaundry', 'riwayatStatusProses', 'pengantaran'])
-            ->latest()
+            ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
 

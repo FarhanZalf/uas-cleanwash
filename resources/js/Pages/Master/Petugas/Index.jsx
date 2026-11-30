@@ -226,6 +226,30 @@ export default function PetugasIndex({ petugas, filters }) {
                             </tbody>
                         </table>
                     </div>
+
+                    {/* Pagination */}
+                    <div className="px-5 py-2.5 border-t border-teal-100 bg-[#F6FBF9] flex items-center justify-end">
+                        {petugas?.links && (
+                            <div className="flex flex-wrap gap-1">
+                                {petugas.links.map((link, idx) => (
+                                    <button
+                                        key={idx}
+                                        type="button"
+                                        disabled={!link.url || link.active}
+                                        onClick={() => link.url && router.get(link.url, {}, { preserveState: true })}
+                                        dangerouslySetInnerHTML={{ __html: link.label }}
+                                        className={`px-2.5 py-1 text-xs rounded-md font-bold transition ${
+                                            link.active
+                                                ? 'bg-[#0D9488] text-white'
+                                                : link.url
+                                                  ? 'bg-white hover:bg-teal-50 text-slate-700 border border-slate-200 cursor-pointer'
+                                                  : 'border border-slate-200 bg-white/60 text-slate-400 cursor-not-allowed'
+                                        }`}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 

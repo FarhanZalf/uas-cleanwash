@@ -91,7 +91,11 @@ export default function TransaksiShow({ transaksi, ringkasan }) {
     const persenBatal = hitungPersenBatal();
     const biayaBatalEstimasi = persenBatal !== null ? Math.round((totalHarga * persenBatal) / 100) : null;
 
-    const bolehTimbangUlang = transaksi.status_transaksi === 'Aktif' && transaksi.status_proses_terkini === 'Diterima';
+    const punyaLayananKiloan = items.some((it) => it.jenis_layanan?.satuan_hitung === 'Berat_Kg');
+    const bolehTimbangUlang =
+        transaksi.status_transaksi === 'Aktif' &&
+        transaksi.status_proses_terkini === 'Diterima' &&
+        punyaLayananKiloan;
     const bolehBatal = transaksi.status_transaksi === 'Aktif' && persenBatal !== null;
     const siapDiserahkan = transaksi.status_proses_terkini === 'Selesai' && transaksi.status_transaksi === 'Aktif';
 
@@ -103,6 +107,15 @@ export default function TransaksiShow({ transaksi, ringkasan }) {
                         <div className="flex items-center gap-2">
                             <span className="font-mono text-xl font-black text-[#134E4A]">{transaksi.no_nota}</span>
                             <StatusTransaksi status={transaksi.status_transaksi} />
+                            <span
+                                className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-bold ${
+                                    transaksi.metode_pengambilan === 'DiantarKurir'
+                                        ? 'border-teal-300 bg-[#CCFBF1] text-[#134E4A]'
+                                        : 'border-slate-200 bg-white text-slate-700'
+                                }`}
+                            >
+                                {transaksi.metode_pengambilan === 'DiantarKurir' ? 'Diantar Kurir' : 'Ambil di Tempat'}
+                            </span>
                         </div>
                         <p className="mt-0.5 text-xs text-slate-600">
                             Diterima pada {formatTanggalWaktu(transaksi.tanggal_terima)} oleh kasir {transaksi.petugas?.nama_petugas || 'Petugas'}.

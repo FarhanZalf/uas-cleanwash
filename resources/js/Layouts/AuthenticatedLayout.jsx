@@ -390,13 +390,6 @@ export default function AuthenticatedLayout({ header, children }) {
                         </div>
 
                         <div className="flex items-center gap-2.5 shrink-0">
-                            <span
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold rounded-md border border-teal-200 bg-[#F6FBF9] text-[#0D9488]"
-                                title="Sinkronisasi otomatis lintas peran aktif"
-                            >
-                                <span className="h-2 w-2 rounded-full bg-[#0D9488]" />
-                                <span>Realtime</span>
-                            </span>
                             <span className="px-3 py-1 text-xs font-bold rounded-md border border-teal-200 bg-[#CCFBF1] text-[#134E4A]">
                                 {labelPeran}
                             </span>

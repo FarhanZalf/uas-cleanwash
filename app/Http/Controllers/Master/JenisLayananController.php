@@ -15,7 +15,7 @@ class JenisLayananController extends Controller
     public function index(Request $request): Response
     {
         $layanan = JenisLayanan::withCount('detailPakaian')
-            ->orderBy('id', 'asc')
+            ->orderByDesc('id')
             ->get();
 
         $availableTahapan = ['Diterima', 'Dicuci', 'Dikeringkan', 'Disetrika', 'Selesai'];

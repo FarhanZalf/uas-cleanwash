@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Antar\UpdateStatusAntarRequest;
 use App\Models\DetailPengantaran;
 use App\Models\RiwayatStatusProses;
+use App\Models\TransaksiLaundry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,15 @@ class AntarController extends Controller
         $kurirId = auth()->id();
         $tab = $request->input('tab', 'semua'); // 'hari_ini', 'semua', 'selesai', 'gagal'
         $today = now()->toDateString();
+
+        // Pastikan seluruh cucian Selesai yang memilih DiantarKurir otomatis masuk ke daftar tugas kurir
+        TransaksiLaundry::query()
+            ->where('metode_pengambilan', 'DiantarKurir')
+            ->where('status_proses_terkini', 'Selesai')
+            ->where('status_transaksi', 'Aktif')
+            ->get()
+            ->each
+            ->pastikanTugasPengantaranKurir();
 
         $query = DetailPengantaran::query()
             ->whereHas('pengantaran', function ($q) use ($kurirId) {

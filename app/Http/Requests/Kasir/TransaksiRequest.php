@@ -35,6 +35,7 @@ class TransaksiRequest extends FormRequest
             'nomor_voucher' => ['nullable', 'string', 'max:30'],
             'metode_bayar' => ['required', Rule::in(self::METODE_BAYAR)],
             'nominal_bayar' => ['nullable', 'required_if:metode_bayar,UangMuka', 'numeric', 'min:1000'],
+            'metode_pengambilan' => ['nullable', 'string', Rule::in(['AmbilSendiri', 'DiantarKurir'])],
         ];
     }
 

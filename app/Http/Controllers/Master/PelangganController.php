@@ -23,7 +23,7 @@ class PelangganController extends Controller
                     ->orWhere('no_telepon', 'like', "%{$search}%");
             })
             ->withCount('transaksiLaundry')
-            ->latest()
+            ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
 

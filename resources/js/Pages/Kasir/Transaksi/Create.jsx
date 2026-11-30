@@ -41,6 +41,7 @@ export default function TransaksiCreate({ pelanggan, jenisLayanan }) {
         nomor_voucher: '',
         metode_bayar: 'Belum',
         nominal_bayar: '',
+        metode_pengambilan: 'AmbilSendiri',
     });
 
     const layananMap = useMemo(
@@ -143,7 +144,7 @@ export default function TransaksiCreate({ pelanggan, jenisLayanan }) {
         setErrorBaru({});
         try {
             const { data } = await axios.post(route('kasir.transaksi.pelanggan-cepat'), pelangganBaru);
-            setDaftarPelanggan((list) => [...list, data.pelanggan].sort((a, b) => a.nama.localeCompare(b.nama)));
+            setDaftarPelanggan((list) => [data.pelanggan, ...list]);
             pilihPelanggan(data.pelanggan);
             setModalBaru(false);
         } catch (error) {
@@ -331,7 +332,7 @@ export default function TransaksiCreate({ pelanggan, jenisLayanan }) {
                                                 </div>
                                                 <div>
                                                     <label htmlFor={`${idDasar}-jumlah`} className={kelasLabel}>
-                                                        {layanan ? (layanan.satuan_hitung === 'Jumlah_Pcs' ? 'Jumlah (pcs)' : 'Berat (kg)') : 'Berat / jumlah'}
+                                                        {layanan ? (layanan.satuan_hitung === 'Jumlah_Pcs' ? 'Jumlah (Pasang / Pcs · Tidak Ditimbang)' : 'Berat Timbangan (Kg)') : 'Berat / Jumlah'}
                                                     </label>
                                                     <input
                                                         id={`${idDasar}-jumlah`}
@@ -463,6 +464,56 @@ export default function TransaksiCreate({ pelanggan, jenisLayanan }) {
                             </div>
 
                             <fieldset className="mt-5">
+                                <legend className={kelasLabel}>Metode penyerahan cucian</legend>
+                                <div className="mt-2 grid grid-cols-2 gap-2">
+                                    {[
+                                        {
+                                            value: 'AmbilSendiri',
+                                            label: 'Ambil di Tempat',
+                                            ket: 'Diambil di kasir',
+                                        },
+                                        {
+                                            value: 'DiantarKurir',
+                                            label: 'Diantar Kurir',
+                                            ket: 'Otomatis masuk Kurir',
+                                        },
+                                    ].map((opsi) => {
+                                        const aktif = form.data.metode_pengambilan === opsi.value;
+                                        return (
+                                            <label
+                                                key={opsi.value}
+                                                htmlFor={`pengambilan-${opsi.value}`}
+                                                className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 transition ${
+                                                    aktif
+                                                        ? 'border-[#0D9488] bg-[#CCFBF1]/45'
+                                                        : 'border-slate-200 bg-white hover:border-teal-300'
+                                                }`}
+                                            >
+                                                <input
+                                                    id={`pengambilan-${opsi.value}`}
+                                                    type="radio"
+                                                    name="metode_pengambilan"
+                                                    value={opsi.value}
+                                                    checked={aktif}
+                                                    onChange={() => form.setData('metode_pengambilan', opsi.value)}
+                                                    className="mt-0.5 border-slate-400 text-[#0D9488] focus:ring-[#0D9488]"
+                                                />
+                                                <span>
+                                                    <span className="block text-xs font-bold text-[#134E4A]">
+                                                        {opsi.label}
+                                                    </span>
+                                                    <span className="block text-[11px] text-slate-500">
+                                                        {opsi.ket}
+                                                    </span>
+                                                </span>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                                <InputError message={form.errors.metode_pengambilan} className="mt-1" />
+                            </fieldset>
+
+                            <fieldset className="mt-5">
                                 <legend className={kelasLabel}>Cara pembayaran</legend>
                                 <div className="mt-2 space-y-2">
                                     {METODE_BAYAR.map((opsi) => {
@@ -567,44 +618,59 @@ export default function TransaksiCreate({ pelanggan, jenisLayanan }) {
             </form>
 
             <Modal show={modalBaru} onClose={() => !menyimpanBaru && setModalBaru(false)} maxWidth="lg">
-                <form onSubmit={simpanPelangganBaru} className="p-5 sm:p-6" noValidate>
-                    <h2 className="text-lg font-bold text-[#134E4A]">Pelanggan baru</h2>
-                    <p className="mt-1 text-sm text-slate-600">
-                        Kode pelanggan dibuat otomatis. Data lengkap bisa diubah nanti di menu Pelanggan.
-                    </p>
-
-                    {errorBaru.umum && (
-                        <p className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800" role="alert">
-                            {errorBaru.umum}
-                        </p>
-                    )}
-
-                    <div className="mt-4 space-y-4">
+                <form onSubmit={simpanPelangganBaru} className="flex flex-col max-h-[88vh]" noValidate>
+                    <div className="flex items-center justify-between border-b border-teal-100 bg-[#F6FBF9] px-5 py-3.5 shrink-0">
                         <div>
-                            <label htmlFor="baru-nama" className={kelasLabel}>Nama lengkap</label>
-                            <input
-                                id="baru-nama"
-                                type="text"
-                                value={pelangganBaru.nama}
-                                onChange={(e) => setPelangganBaru({ ...pelangganBaru, nama: e.target.value })}
-                                className={kelasInput}
-                                autoFocus
-                            />
-                            <InputError message={errorBaru.nama} className="mt-1" />
+                            <h2 className="text-base font-bold text-[#134E4A]">Tambah Pelanggan Baru</h2>
+                            <p className="text-[11px] text-slate-500">
+                                Kode pelanggan dibuat otomatis dan langsung terpilih pada nota ini.
+                            </p>
                         </div>
-                        <div>
-                            <label htmlFor="baru-telepon" className={kelasLabel}>Nomor WhatsApp / telepon</label>
-                            <input
-                                id="baru-telepon"
-                                type="tel"
-                                inputMode="tel"
-                                value={pelangganBaru.no_telepon}
-                                onChange={(e) => setPelangganBaru({ ...pelangganBaru, no_telepon: e.target.value })}
-                                placeholder="08xxxxxxxxxx"
-                                className={kelasInput}
-                            />
-                            <InputError message={errorBaru.no_telepon} className="mt-1" />
+                        <button
+                            type="button"
+                            onClick={() => !menyimpanBaru && setModalBaru(false)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-teal-200 bg-white text-xs font-bold text-slate-600 hover:bg-[#CCFBF1] hover:text-[#134E4A] cursor-pointer"
+                        >
+                            ✕
+                        </button>
+                    </div>
+
+                    <div className="p-5 space-y-3.5 overflow-y-auto">
+                        {errorBaru.umum && (
+                            <p className="rounded-lg bg-rose-50 p-2.5 text-xs font-semibold text-rose-800" role="alert">
+                                {errorBaru.umum}
+                            </p>
+                        )}
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <label htmlFor="baru-nama" className={kelasLabel}>Nama Lengkap</label>
+                                <input
+                                    id="baru-nama"
+                                    type="text"
+                                    value={pelangganBaru.nama}
+                                    onChange={(e) => setPelangganBaru({ ...pelangganBaru, nama: e.target.value })}
+                                    placeholder="Nama pelanggan"
+                                    className="mt-1 block w-full rounded-lg border-slate-300 text-xs focus:border-[#0D9488] focus:ring-[#0D9488]"
+                                    autoFocus
+                                />
+                                <InputError message={errorBaru.nama} className="mt-1" />
+                            </div>
+                            <div>
+                                <label htmlFor="baru-telepon" className={kelasLabel}>Nomor WhatsApp / Telepon</label>
+                                <input
+                                    id="baru-telepon"
+                                    type="tel"
+                                    inputMode="tel"
+                                    value={pelangganBaru.no_telepon}
+                                    onChange={(e) => setPelangganBaru({ ...pelangganBaru, no_telepon: e.target.value })}
+                                    placeholder="08xxxxxxxxxx"
+                                    className="mt-1 block w-full rounded-lg border-slate-300 text-xs focus:border-[#0D9488] focus:ring-[#0D9488]"
+                                />
+                                <InputError message={errorBaru.no_telepon} className="mt-1" />
+                            </div>
                         </div>
+
                         <div>
                             <label htmlFor="baru-alamat" className={kelasLabel}>Alamat & Titik Maps (untuk pengantaran kurir)</label>
                             <textarea
@@ -612,7 +678,8 @@ export default function TransaksiCreate({ pelanggan, jenisLayanan }) {
                                 rows={2}
                                 value={pelangganBaru.alamat}
                                 onChange={(e) => setPelangganBaru({ ...pelangganBaru, alamat: e.target.value })}
-                                className={kelasInput}
+                                placeholder="Tulis alamat atau klik langsung titik lokasi pada peta di bawah..."
+                                className="mt-1 block w-full rounded-lg border-slate-300 text-xs focus:border-[#0D9488] focus:ring-[#0D9488]"
                             />
                             <InputError message={errorBaru.alamat} className="mt-1" />
                             <LocationMapPicker
@@ -620,7 +687,8 @@ export default function TransaksiCreate({ pelanggan, jenisLayanan }) {
                                 onChange={(alamatBaru) => setPelangganBaru({ ...pelangganBaru, alamat: alamatBaru })}
                             />
                         </div>
-                        <label htmlFor="baru-tempo" className="flex cursor-pointer items-start gap-3">
+
+                        <label htmlFor="baru-tempo" className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-teal-200/80 bg-[#F6FBF9] p-3">
                             <input
                                 id="baru-tempo"
                                 type="checkbox"
@@ -628,28 +696,30 @@ export default function TransaksiCreate({ pelanggan, jenisLayanan }) {
                                 onChange={(e) => setPelangganBaru({ ...pelangganBaru, hak_bayar_belakangan: e.target.checked })}
                                 className="mt-0.5 rounded border-slate-400 text-[#0D9488] focus:ring-[#0D9488]"
                             />
-                            <span className="text-sm text-slate-800">
-                                Izinkan bayar tempo
-                                <span className="block text-xs text-slate-600">Cucian boleh diserahkan sebelum lunas.</span>
+                            <span className="text-xs font-bold text-[#134E4A]">
+                                Izinkan Bayar Tempo
+                                <span className="block text-[11px] font-normal text-slate-600">
+                                    Cucian boleh diserahkan atau diantar kurir sebelum tagihan lunas.
+                                </span>
                             </span>
                         </label>
                     </div>
 
-                    <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <div className="flex items-center justify-end gap-2 border-t border-teal-100 bg-[#F6FBF9] px-5 py-3 shrink-0">
                         <button
                             type="button"
                             onClick={() => setModalBaru(false)}
                             disabled={menyimpanBaru}
-                            className={`min-h-[44px] rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 ${kelasFokus}`}
+                            className={`min-h-[38px] rounded-lg border border-slate-300 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer ${kelasFokus}`}
                         >
                             Batal
                         </button>
                         <button
                             type="submit"
                             disabled={menyimpanBaru}
-                            className={`min-h-[44px] rounded-lg bg-[#0D9488] px-4 text-sm font-bold text-white hover:bg-[#134E4A] disabled:opacity-60 ${kelasFokus}`}
+                            className={`min-h-[38px] rounded-lg bg-[#0D9488] px-4 text-xs font-bold text-white hover:bg-[#134E4A] disabled:opacity-60 cursor-pointer ${kelasFokus}`}
                         >
-                            {menyimpanBaru ? 'Menyimpan...' : 'Simpan & pilih pelanggan'}
+                            {menyimpanBaru ? 'Menyimpan...' : 'Simpan & Pilih Pelanggan'}
                         </button>
                     </div>
                 </form>

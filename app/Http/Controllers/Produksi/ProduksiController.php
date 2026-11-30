@@ -67,12 +67,8 @@ class ProduksiController extends Controller
             });
         }
 
-        // Prioritaskan pesanan Express terlebih dahulu, lalu berdasarkan tanggal terima pakaian
-        $antrean = $query->get()->sortBy([
-            fn ($a, $b) => $b->detailPakaian->contains(fn ($d) => $d->jenisLayanan?->kecepatan === 'Express') <=>
-                           $a->detailPakaian->contains(fn ($d) => $d->jenisLayanan?->kecepatan === 'Express'),
-            fn ($a, $b) => $a->tanggal_terima <=> $b->tanggal_terima,
-        ])->values();
+        // Urutkan transaksi terbaru di paling atas
+        $antrean = $query->orderByDesc('id')->get();
 
         // Tambahkan metadata tahapan dinamis ke tiap transaksi
         $antreanFormatted = $antrean->map(function ($item) {
@@ -151,6 +147,11 @@ class ProduksiController extends Controller
                 'tahap' => $tahapTujuan,
                 'waktu_update' => $sekarang,
             ]);
+
+            if ($tahapTujuan === 'Selesai') {
+                $transaksi->refresh();
+                $transaksi->pastikanTugasPengantaranKurir();
+            }
         });
 
         return redirect()->route('produksi.dashboard')

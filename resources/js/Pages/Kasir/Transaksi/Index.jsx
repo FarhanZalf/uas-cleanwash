@@ -193,14 +193,11 @@ export default function TransaksiIndex({ transaksi, filters }) {
                         </div>
                     )}
 
-                    {transaksi?.links && transaksi.last_page > 1 && (
-                        <nav
-                            aria-label="Halaman daftar nota"
-                            className="flex flex-col gap-3 border-t border-teal-100 p-4 sm:flex-row sm:items-center sm:justify-between"
-                        >
-                            <span className="text-xs text-slate-600">
-                                Menampilkan {transaksi.from}-{transaksi.to} dari {transaksi.total} nota
-                            </span>
+                    <nav
+                        aria-label="Halaman daftar nota"
+                        className="flex items-center justify-end border-t border-teal-100 bg-[#F6FBF9] px-5 py-2.5"
+                    >
+                        {transaksi?.links && (
                             <div className="flex flex-wrap gap-1">
                                 {transaksi.links.map((link, idx) =>
                                     link.url ? (
@@ -209,24 +206,24 @@ export default function TransaksiIndex({ transaksi, filters }) {
                                             href={link.url}
                                             preserveState
                                             aria-current={link.active ? 'page' : undefined}
-                                            className={`min-h-[34px] min-w-[34px] rounded-md px-3 py-1.5 text-center text-xs font-bold transition ${
+                                            className={`min-h-[32px] min-w-[32px] rounded-md px-2.5 py-1 text-center text-xs font-bold transition ${
                                                 link.active
                                                     ? 'bg-[#0D9488] text-white'
-                                                    : 'border border-slate-200 text-slate-700 hover:bg-slate-50'
+                                                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                                             }`}
                                             dangerouslySetInnerHTML={{ __html: link.label }}
                                         />
                                     ) : (
                                         <span
                                             key={idx}
-                                            className="min-h-[34px] min-w-[34px] rounded-md border border-slate-100 px-3 py-1.5 text-center text-xs text-slate-400"
+                                            className="min-h-[32px] min-w-[32px] rounded-md border border-slate-200 bg-white/60 px-2.5 py-1 text-center text-xs text-slate-400"
                                             dangerouslySetInnerHTML={{ __html: link.label }}
                                         />
                                     ),
                                 )}
                             </div>
-                        </nav>
-                    )}
+                        )}
+                    </nav>
                 </div>
             </div>
 

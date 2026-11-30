@@ -1,12 +1,35 @@
+import { IconSearch } from '@/Components/LineIcons';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Modal from '@/Components/Modal';
 import { Head, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
-export default function JenisLayananIndex({ layanan, availableTahapan }) {
+const PER_PAGE = 10;
+
+export default function JenisLayananIndex({ layanan = [], availableTahapan }) {
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [editingItem, setEditingItem] = useState(null);
     const [deletingItem, setDeletingItem] = useState(null);
+    const [search, setSearch] = useState('');
+    const [page, setPage] = useState(1);
+
+    const layananTerfilter = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        if (!q) return layanan;
+        return layanan.filter(
+            (l) =>
+                l.nama_layanan?.toLowerCase().includes(q) ||
+                l.kode_layanan?.toLowerCase().includes(q) ||
+                l.kecepatan?.toLowerCase().includes(q),
+        );
+    }, [layanan, search]);
+
+    const totalPages = Math.max(Math.ceil(layananTerfilter.length / PER_PAGE), 1);
+    const currentPage = Math.min(page, totalPages);
+    const layananPaginated = layananTerfilter.slice(
+        (currentPage - 1) * PER_PAGE,
+        currentPage * PER_PAGE,
+    );
 
     const defaultTahapan = ['Diterima', 'Dicuci', 'Dikeringkan', 'Disetrika', 'Selesai'];
 
@@ -118,6 +141,26 @@ export default function JenisLayananIndex({ layanan, availableTahapan }) {
             <Head title="Jenis Layanan" />
 
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4">
+                {/* Bar Pencarian Seragam Full-Width */}
+                <div className="bg-white p-4 rounded-xl border border-teal-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div className="relative flex-1 w-full">
+                        <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setPage(1);
+                            }}
+                            placeholder="Cari nama layanan, kode layanan (LYN-...), atau kecepatan..."
+                            className="block w-full text-xs rounded-lg border-slate-300 focus:border-[#0D9488] focus:ring-[#0D9488] pl-10 pr-3.5 py-2"
+                        />
+                    </div>
+                    <div className="text-xs font-bold text-[#134E4A] bg-[#CCFBF1]/60 px-3 py-2 rounded-lg border border-teal-200 shrink-0">
+                        Total: {layananTerfilter.length} Layanan
+                    </div>
+                </div>
+
                 <div className="bg-white rounded-xl border border-teal-200/80 overflow-hidden">
 
                     <div className="overflow-x-auto">
@@ -134,8 +177,8 @@ export default function JenisLayananIndex({ layanan, availableTahapan }) {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-teal-50">
-                                {layanan && layanan.length > 0 ? (
-                                    layanan.map((item) => {
+                                {layananPaginated.length > 0 ? (
+                                    layananPaginated.map((item) => {
                                         const tahapan = Array.isArray(item.tahapan_proses)
                                             ? item.tahapan_proses
                                             : JSON.parse(item.tahapan_proses || '[]');
@@ -202,6 +245,31 @@ export default function JenisLayananIndex({ layanan, availableTahapan }) {
                                 )}
                             </tbody>
                         </table>
+                    </div>
+
+                    {/* Pagination */}
+                    <div className="px-5 py-2.5 border-t border-teal-100 bg-[#F6FBF9] flex items-center justify-end">
+                        <div className="flex items-center gap-1">
+                            <button
+                                type="button"
+                                disabled={currentPage <= 1}
+                                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                className="px-2.5 py-1 text-xs rounded-md font-bold border border-slate-200 bg-white text-slate-700 disabled:text-slate-400 disabled:bg-white/60 disabled:cursor-not-allowed"
+                            >
+                                &laquo; Sebelumnya
+                            </button>
+                            <span className="px-2.5 py-1 text-xs rounded-md font-bold bg-[#0D9488] text-white">
+                                {currentPage}
+                            </span>
+                            <button
+                                type="button"
+                                disabled={currentPage >= totalPages}
+                                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                className="px-2.5 py-1 text-xs rounded-md font-bold border border-slate-200 bg-white text-slate-700 disabled:text-slate-400 disabled:bg-white/60 disabled:cursor-not-allowed"
+                            >
+                                Berikutnya &raquo;
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

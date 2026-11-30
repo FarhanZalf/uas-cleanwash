@@ -180,6 +180,7 @@ class DatabaseSeeder extends Seeder
                 'status_proses_terkini' => 'Diterima',
                 'status_bayar' => 'DP',
                 'status_transaksi' => 'Aktif',
+                'metode_pengambilan' => 'DiantarKurir',
             ]
         );
 
@@ -225,6 +226,7 @@ class DatabaseSeeder extends Seeder
                 'status_proses_terkini' => 'Dicuci',
                 'status_bayar' => 'Lunas',
                 'status_transaksi' => 'Aktif',
+                'metode_pengambilan' => 'AmbilSendiri',
             ]
         );
 
@@ -270,6 +272,7 @@ class DatabaseSeeder extends Seeder
                 'status_proses_terkini' => 'Selesai',
                 'status_bayar' => 'Lunas',
                 'status_transaksi' => 'Aktif',
+                'metode_pengambilan' => 'DiantarKurir',
             ]
         );
 
@@ -307,6 +310,7 @@ class DatabaseSeeder extends Seeder
                 'status_proses_terkini' => 'Selesai',
                 'status_bayar' => 'Tempo',
                 'status_transaksi' => 'Aktif',
+                'metode_pengambilan' => 'DiantarKurir',
             ]
         );
 

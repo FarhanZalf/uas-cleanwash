@@ -16,6 +16,9 @@ const STATUS_ANTAR_OPTIONS = [
 export default function AntarDashboard({ daftarAntaran, counts, activeTab }) {
     const [selectedItemGagal, setSelectedItemGagal] = useState(null);
     const [cari, setCari] = useState('');
+    const [page, setPage] = useState(1);
+
+    const PER_PAGE = 10;
 
     const formGagal = useForm({
         status_antar: 'Gagal',
@@ -76,6 +79,13 @@ export default function AntarDashboard({ daftarAntaran, counts, activeTab }) {
             return nota.includes(q) || kloter.includes(q) || nama.includes(q) || alamat.includes(q);
         });
     }, [daftarAntaran, cari]);
+
+    const totalPages = Math.max(Math.ceil(daftarTerfilter.length / PER_PAGE), 1);
+    const currentPage = Math.min(page, totalPages);
+    const daftarPaginated = daftarTerfilter.slice(
+        (currentPage - 1) * PER_PAGE,
+        currentPage * PER_PAGE,
+    );
 
     const kartuRingkasan = [
         { key: 'semua', label: 'Semua Paket', nilai: counts?.total || 0 },
@@ -146,10 +156,11 @@ export default function AntarDashboard({ daftarAntaran, counts, activeTab }) {
                     </div>
                 </div>
 
-                {/* Grid 2 Kolom Kartu Antaran */}
-                {daftarTerfilter.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                        {daftarTerfilter.map((item) => {
+                {/* Grid 2 Kolom Kartu Antaran (Maks. 10 Data per Halaman) */}
+                {daftarPaginated.length > 0 ? (
+                    <>
+                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                            {daftarPaginated.map((item) => {
                             const nota = item.transaksi_laundry;
                             const plg = nota?.pelanggan;
                             const itemsPakaian = nota?.detail_pakaian || [];
@@ -301,7 +312,33 @@ export default function AntarDashboard({ daftarAntaran, counts, activeTab }) {
                                 </article>
                             );
                         })}
-                    </div>
+                        </div>
+
+                        {/* Bar Pagination */}
+                        <div className="rounded-xl border border-teal-100 bg-[#F6FBF9] px-5 py-2.5 flex items-center justify-end">
+                            <div className="flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    disabled={currentPage <= 1}
+                                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                    className="px-2.5 py-1 text-xs rounded-md font-bold border border-slate-200 bg-white text-slate-700 disabled:text-slate-400 disabled:bg-white/60 disabled:cursor-not-allowed"
+                                >
+                                    &laquo; Sebelumnya
+                                </button>
+                                <span className="px-2.5 py-1 text-xs rounded-md font-bold bg-[#0D9488] text-white">
+                                    {currentPage}
+                                </span>
+                                <button
+                                    type="button"
+                                    disabled={currentPage >= totalPages}
+                                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                    className="px-2.5 py-1 text-xs rounded-md font-bold border border-slate-200 bg-white text-slate-700 disabled:text-slate-400 disabled:bg-white/60 disabled:cursor-not-allowed"
+                                >
+                                    Berikutnya &raquo;
+                                </button>
+                            </div>
+                        </div>
+                    </>
                 ) : (
                     <div className="rounded-xl border border-teal-200/80 bg-white p-10 text-center text-slate-600">
                         <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-teal-200 bg-[#CCFBF1] text-[#134E4A]">

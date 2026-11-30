@@ -251,30 +251,28 @@ export default function VoucherIndex({ vouchers, filters, stats }) {
                     </div>
 
                     {/* Pagination */}
-                    {vouchers?.links && vouchers.links.length > 3 && (
-                        <div className="p-4 border-t border-teal-100 flex items-center justify-between">
-                            <span className="text-xs text-slate-500">
-                                Menampilkan {vouchers.from || 0} - {vouchers.to || 0} dari {vouchers.total} voucher
-                            </span>
-                            <div className="flex gap-1">
+                    <div className="px-5 py-2.5 border-t border-teal-100 bg-[#F6FBF9] flex items-center justify-end">
+                        {vouchers?.links && (
+                            <div className="flex flex-wrap gap-1">
                                 {vouchers.links.map((link, idx) => (
                                     <button
                                         key={idx}
+                                        type="button"
                                         disabled={!link.url || link.active}
                                         onClick={() => link.url && router.get(link.url, {}, { preserveState: true })}
                                         dangerouslySetInnerHTML={{ __html: link.label }}
-                                        className={`px-3 py-1 text-xs rounded-lg font-bold transition ${
+                                        className={`px-2.5 py-1 text-xs rounded-md font-bold transition ${
                                             link.active
                                                 ? 'bg-[#0D9488] text-white'
                                                 : link.url
-                                                ? 'bg-slate-50 hover:bg-teal-50 text-slate-700 border border-slate-200'
-                                                : 'text-slate-300 cursor-not-allowed'
+                                                  ? 'bg-white hover:bg-teal-50 text-slate-700 border border-slate-200 cursor-pointer'
+                                                  : 'border border-slate-200 bg-white/60 text-slate-400 cursor-not-allowed'
                                         }`}
                                     />
                                 ))}
                             </div>
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </div>
             </div>
 

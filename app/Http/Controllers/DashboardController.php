@@ -33,8 +33,10 @@ class DashboardController extends Controller
     /**
      * Dashboard untuk Role Kasir (Merangkap Admin).
      */
-    public function kasir(): Response
+    public function kasir(Request $request): Response
     {
+        $search = trim((string) $request->input('search', ''));
+
         $totalPelanggan = Pelanggan::count();
         $transaksiAktif = TransaksiLaundry::where('status_transaksi', 'Aktif')->count();
         $transaksiSelesai = TransaksiLaundry::where('status_transaksi', 'Selesai')->count();
@@ -53,29 +55,71 @@ class DashboardController extends Controller
             'pembayaran.petugas:id,nama_petugas',
             'riwayatStatusProses.petugas:id,nama_petugas',
         ])
-            ->latest('tanggal_terima')
-            ->latest('id')
-            ->take(5)
-            ->get();
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('no_nota', 'like', "%{$search}%")
+                        ->orWhereHas('pelanggan', function ($p) use ($search) {
+                            $p->where('nama', 'like', "%{$search}%")
+                                ->orWhere('no_telepon', 'like', "%{$search}%");
+                        });
+                });
+            })
+            ->orderByDesc('id')
+            ->paginate(10)
+            ->withQueryString();
 
-        // Tren Pendapatan 7 Hari Terakhir
+        // Tren Pendapatan: 7 Hari, 30 Hari, dan 12 Bulan
         $namaHari = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-        $trenPendapatan = [];
-        $pendapatan7Hari = 0.0;
+        $namaBulan = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
+        // 1. Data 7 Hari Terakhir
+        $tren7Hari = [];
+        $pendapatan7Hari = 0.0;
         for ($i = 6; $i >= 0; $i--) {
             $tgl = Carbon::today()->subDays($i);
-            $queryHari = Pembayaran::whereDate('tanggal_bayar', $tgl->toDateString());
-            $nominal = (float) (clone $queryHari)->sum('nominal');
-            $jumlah = (int) (clone $queryHari)->count();
+            $nominal = (float) Pembayaran::whereDate('tanggal_bayar', $tgl->toDateString())->sum('nominal');
             $pendapatan7Hari += $nominal;
-
-            $trenPendapatan[] = [
-                'tanggal' => $tgl->toDateString(),
-                'label' => $tgl->format('d M'),
-                'hari' => $namaHari[$tgl->dayOfWeek],
+            $tren7Hari[] = [
+                'key' => $tgl->toDateString(),
+                'xLabel' => $namaHari[$tgl->dayOfWeek],
+                'subLabel' => $tgl->format('d M'),
+                'fullLabel' => $namaHari[$tgl->dayOfWeek] . ', ' . $tgl->format('d M Y'),
                 'nominal' => $nominal,
-                'jumlah_pembayaran' => $jumlah,
+            ];
+        }
+
+        // 2. Data 30 Hari Terakhir
+        $tren30Hari = [];
+        $pendapatan30Hari = 0.0;
+        for ($i = 29; $i >= 0; $i--) {
+            $tgl = Carbon::today()->subDays($i);
+            $nominal = (float) Pembayaran::whereDate('tanggal_bayar', $tgl->toDateString())->sum('nominal');
+            $pendapatan30Hari += $nominal;
+            $tren30Hari[] = [
+                'key' => $tgl->toDateString(),
+                'xLabel' => $tgl->format('d/m'),
+                'subLabel' => $tgl->format('d M'),
+                'fullLabel' => $tgl->format('d M Y'),
+                'nominal' => $nominal,
+            ];
+        }
+
+        // 3. Data 12 Bulan Terakhir
+        $tren12Bulan = [];
+        $pendapatan12Bulan = 0.0;
+        for ($i = 11; $i >= 0; $i--) {
+            $bln = Carbon::today()->startOfMonth()->subMonths($i);
+            $nominal = (float) Pembayaran::whereYear('tanggal_bayar', $bln->year)
+                ->whereMonth('tanggal_bayar', $bln->month)
+                ->sum('nominal');
+            $pendapatan12Bulan += $nominal;
+            $labelBln = $namaBulan[(int) $bln->month];
+            $tren12Bulan[] = [
+                'key' => $bln->format('Y-m'),
+                'xLabel' => $labelBln,
+                'subLabel' => $bln->format('Y'),
+                'fullLabel' => $labelBln . ' ' . $bln->format('Y'),
+                'nominal' => $nominal,
             ];
         }
 
@@ -93,11 +137,20 @@ class DashboardController extends Controller
                 'transaksiTempo' => $transaksiTempo,
                 'pendapatanHariIni' => $pendapatanHariIni,
                 'pendapatan7Hari' => $pendapatan7Hari,
+                'pendapatan30Hari' => $pendapatan30Hari,
+                'pendapatan12Bulan' => $pendapatan12Bulan,
                 'totalPiutang' => $totalPiutang,
                 'totalOmzet' => $totalOmzet,
             ],
-            'trenPendapatan' => $trenPendapatan,
+            'trenPendapatan' => [
+                'harian_7' => $tren7Hari,
+                'harian_30' => $tren30Hari,
+                'bulanan_12' => $tren12Bulan,
+            ],
             'transaksiTerbaru' => $transaksiTerbaru,
+            'filters' => [
+                'search' => $search,
+            ],
         ]);
     }
 

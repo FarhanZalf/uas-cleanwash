@@ -26,6 +26,7 @@ class TransaksiLaundry extends Model
         'status_proses_terkini',
         'status_bayar',
         'status_transaksi',
+        'metode_pengambilan',
     ];
 
     protected function casts(): array
@@ -151,5 +152,61 @@ class TransaksiLaundry extends Model
     public function detailPengantaran(): HasMany
     {
         return $this->hasMany(DetailPengantaran::class, 'transaksi_laundry_id');
+    }
+
+    /**
+     * Membuat tugas pengantaran kurir secara otomatis begitu cucian berstatus Selesai
+     * dan metode pengambilan yang dipilih adalah DiantarKurir (tanpa perlu buat kloter manual).
+     */
+    public function pastikanTugasPengantaranKurir(): ?DetailPengantaran
+    {
+        if ($this->metode_pengambilan !== 'DiantarKurir' || $this->status_proses_terkini !== 'Selesai') {
+            return null;
+        }
+
+        if ($this->status_transaksi === 'Batal') {
+            return null;
+        }
+
+        $sudahAda = $this->detailPengantaran()
+            ->whereIn('status_antar', ['Menunggu', 'Diambil', 'DalamPerjalanan', 'Diterima'])
+            ->latest('id')
+            ->first();
+
+        if ($sudahAda) {
+            return $sudahAda;
+        }
+
+        $kurir = Petugas::where('peran', 'Antar')->orderBy('id')->first();
+        if (! $kurir) {
+            return null;
+        }
+
+        $hariIni = now()->toDateString();
+        $kloterOtomatis = Pengantaran::where('petugas_id', $kurir->id)
+            ->whereDate('tanggal_antar', $hariIni)
+            ->latest('id')
+            ->first();
+
+        if (! $kloterOtomatis) {
+            $prefix = 'ANT-' . now()->format('Ymd') . '-';
+            $terakhir = Pengantaran::where('kode_pengantaran', 'like', $prefix . '%')
+                ->orderByDesc('kode_pengantaran')
+                ->value('kode_pengantaran');
+            $urut = $terakhir ? ((int) substr($terakhir, -2)) + 1 : 1;
+            $kode = $prefix . str_pad((string) $urut, 2, '0', STR_PAD_LEFT);
+
+            $kloterOtomatis = Pengantaran::create([
+                'kode_pengantaran' => $kode,
+                'petugas_id' => $kurir->id,
+                'tanggal_antar' => $hariIni,
+            ]);
+        }
+
+        return DetailPengantaran::create([
+            'pengantaran_id' => $kloterOtomatis->id,
+            'transaksi_laundry_id' => $this->id,
+            'status_antar' => 'Menunggu',
+        ]);
     }
 }

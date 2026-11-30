@@ -52,9 +52,8 @@ class TransaksiController extends Controller
                 });
             })
             ->when(in_array($status, self::STATUS_TRANSAKSI, true), fn ($query) => $query->where('status_transaksi', $status))
-            ->latest('tanggal_terima')
-            ->latest('id')
-            ->paginate(15)
+            ->orderByDesc('id')
+            ->paginate(10)
             ->withQueryString();
 
         return Inertia::render('Kasir/Transaksi/Index', [
@@ -69,9 +68,9 @@ class TransaksiController extends Controller
     public function create(): Response
     {
         return Inertia::render('Kasir/Transaksi/Create', [
-            'pelanggan' => Pelanggan::orderBy('nama')
+            'pelanggan' => Pelanggan::orderByDesc('id')
                 ->get(['id', 'kode_pelanggan', 'nama', 'no_telepon', 'alamat', 'hak_bayar_belakangan']),
-            'jenisLayanan' => JenisLayanan::orderBy('nama_layanan')
+            'jenisLayanan' => JenisLayanan::orderByDesc('id')
                 ->get(['id', 'kode_layanan', 'nama_layanan', 'kecepatan', 'satuan_hitung', 'harga_satuan']),
         ]);
     }
@@ -172,6 +171,7 @@ class TransaksiController extends Controller
                 'status_proses_terkini' => 'Diterima',
                 'status_bayar' => $statusBayar,
                 'status_transaksi' => 'Aktif',
+                'metode_pengambilan' => $data['metode_pengambilan'] ?? 'AmbilSendiri',
             ]);
 
             $transaksi->detailPakaian()->createMany($rincian);
@@ -273,6 +273,16 @@ class TransaksiController extends Controller
         if ($transaksi->status_proses_terkini !== 'Diterima') {
             throw ValidationException::withMessages([
                 'items' => 'Timbang ulang hanya dapat dilakukan saat cucian masih berada di tahap Diterima.',
+            ]);
+        }
+
+        $punyaLayananKiloan = $transaksi->detailPakaian()
+            ->whereHas('jenisLayanan', fn ($q) => $q->where('satuan_hitung', 'Berat_Kg'))
+            ->exists();
+
+        if (! $punyaLayananKiloan) {
+            throw ValidationException::withMessages([
+                'items' => 'Layanan satuan seperti cuci sepatu tidak menggunakan proses timbang ulang.',
             ]);
         }
 

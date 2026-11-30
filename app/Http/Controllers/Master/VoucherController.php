@@ -21,7 +21,7 @@ class VoucherController extends Controller
                 $query->where('nomor_voucher', 'like', "%{$search}%");
             })
             ->with('transaksiLaundry:id,no_nota,voucher_id')
-            ->latest()
+            ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
 
